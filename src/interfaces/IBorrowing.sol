@@ -22,4 +22,6 @@ interface IBorrowing {
     function _interest(uint256 _amount, address _token) external view returns (uint256);
 
     function getWithdrawableBalance(address _token) external view returns (uint256 amount, uint256 amountInUsd);
+
+    function protocolDebt(address token) external view returns (uint256);
 }

@@ -12,6 +12,7 @@ import {IPriceFeedOracle} from "./interfaces/IPriceFeedOracle.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {IBorrowing} from "src/interfaces/IBorrowing.sol";
 
 /**
  * @title Lendora Lending Contract
@@ -153,7 +154,7 @@ contract Lending is Ownable, ReentrancyGuard {
     mapping(address user => mapping(address token => LendingPosition[])) private lendHistory;
     mapping(address user => PendingWithdrawal[]) public pendingWithdrawals;
     mapping(address token => mapping(bytes32 id => uint256 amount)) private remainsOfCurrentBox;
-    mapping(address token => bytes32[] id) private IDs;
+    mapping(address token => bytes32[] id) public IDs;
     mapping(address token => mapping(bytes32 id => uint256 amount)) private boxPenaltyReward;
     mapping(address lender => mapping(address token => uint256 amount)) private interestShare;
     mapping(address token => uint256 time) public timeStampHolder;
@@ -162,7 +163,7 @@ contract Lending is Ownable, ReentrancyGuard {
     // BORROWERS COPY
     mapping(address user => mapping(address token => uint256 amount)) public neutralBalance;
     IPriceFeedOracle private priceOracle;
-    address public borrowingContract;
+    IBorrowing public borrow;
     mapping(address _user => BorrowRecord[]) private borrowRecords;
     mapping(address _token => uint256 _amount) private interestHistory;
     mapping(address token => mapping(bytes32 id => uint256 amount)) private boxInterest;
@@ -175,7 +176,7 @@ contract Lending is Ownable, ReentrancyGuard {
      * @dev Reverts if the caller is not the authorized Borrowing contract.
      */
     modifier onlyBorrowingContract() {
-        if (msg.sender != borrowingContract) {
+        if (msg.sender != address(borrow)) {
             revert Lending__NotBorrowingContract();
         }
         _;
@@ -200,10 +201,10 @@ contract Lending is Ownable, ReentrancyGuard {
     /// @dev Sets the initial owner and price oracle.
     /// @param _priceFeedOracle The address of the price oracle contract.
     constructor(address _priceFeedOracle) Ownable(msg.sender) {
-        if(_priceFeedOracle == address(0)){
+        if (_priceFeedOracle == address(0)) {
             revert Lending__OracleIsZeroAddress();
         }
-        if(_priceFeedOracle.code.length == 0 ){
+        if (_priceFeedOracle.code.length == 0) {
             revert Lending__OracleContractHasNoCode();
         }
         priceOracle = IPriceFeedOracle(_priceFeedOracle);
@@ -343,7 +344,6 @@ contract Lending is Ownable, ReentrancyGuard {
         uint256 penalty = _penalty(position);
         uint256 index;
 
-
         uint256 withdrawal = lentAmount - penalty;
 
         uint256 Box20Reward = (penalty * box20percent) / PERCENTAGE_PRECISION;
@@ -393,7 +393,7 @@ contract Lending is Ownable, ReentrancyGuard {
         zeroCheck(_amount)
     {
         uint256 poolAmount = poolBalance[_token];
-        uint256 pool20 = (20 * poolAmount) / PERCENTAGE_PRECISION;
+        uint256 pool80 = (POOL_AVAILABILITY * poolAmount) / PERCENTAGE_PRECISION;
         uint256 index = borrowBoxIndex[_token];
         if (index >= IDs[_token].length) {
             revert Lending__LendingBoxDoesNotExist();
@@ -402,13 +402,13 @@ contract Lending is Ownable, ReentrancyGuard {
         bytes32 nextId;
         if (index + 1 < IDs[_token].length) {
             nextId = IDs[_token][index + 1];
-        }else{
-            revert Lending__LendingBoxesExceeded();
         }
 
         // bytes32 nextId = IDs[_token][++index];
 
-        if (pool20 <= _amount) revert Lending__ProtocolLendingLimit();
+        if (pool80 <= borrow.protocolDebt(_token) + _amount) {
+            revert Lending__ProtocolLendingLimit();
+        }
 
         PendingBox[] storage pend = pendingBoxes[_token][currentId];
         PendingBox[] storage pend2 = pendingBoxes[_token][nextId];
@@ -430,14 +430,11 @@ contract Lending is Ownable, ReentrancyGuard {
             }
         }
 
-        for (uint256 i = 0; i < pend.length; i++) {
-            box2Amount += pend2[i].amount;
-        }
-
         if (_amount > boxAmount + box2Amount) {
             revert Lending__LendingBoxesExceeded();
         }
 
+        // borrowing full box
         if (_amount == boxAmount) {
             ++borrowBoxIndex[_token];
         }
@@ -701,11 +698,11 @@ contract Lending is Ownable, ReentrancyGuard {
             revert Lending__InvalidAddress();
         }
 
-        if (borrowingContract != address(0)) {
+        if (address(borrow) != address(0)) {
             revert Lending__BorrowingAlreadySet();
         }
 
-        borrowingContract = _borrowingContract;
+        borrow = IBorrowing(_borrowingContract);
     }
 
     ///////////////////////////////////////////////////////
@@ -731,12 +728,10 @@ contract Lending is Ownable, ReentrancyGuard {
         return IDs[token][number];
     }
 
-    function getIDsLength(address token) public returns(uint256){
-
+    function getIDsLength(address token) public returns (uint256) {
         return IDs[token].length;
     }
 
-    
     /**
      * @notice Returns the current status of a lender's box contribution.
      * @dev Checks the pending status recorded for the specified box.
@@ -761,7 +756,7 @@ contract Lending is Ownable, ReentrancyGuard {
         return "Pending";
     }
 
-    function getPendWithdrawalLength(address lender) public view returns(uint256){
+    function getPendWithdrawalLength(address lender) public view returns (uint256) {
         return pendingWithdrawals[lender].length;
     }
 }

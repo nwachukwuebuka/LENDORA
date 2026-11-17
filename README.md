@@ -123,3 +123,8 @@ Liquidity providers will deposit both assets in a pool and receive a share of th
 **Stage:** Initial design and project setup.
 
 The protocol is not deployed and has not been audited. All proposed features require implementation, testing, and security review before any real funds are used.
+
+
+
+improvemets:
+two boxes getting filled under one timestamp

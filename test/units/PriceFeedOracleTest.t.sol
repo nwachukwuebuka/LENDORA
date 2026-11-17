@@ -201,31 +201,23 @@ contract PriceFeedOracleTest is Test {
         assertEq(tokens[1], address(wethToken));
     }
 
-
-
-
     ///////////////////////////////////////////////////////
     ///    FUZZ TESTS
     ///////////////////////////////////////////////////////
 
     function testFuzzGetTokenUsdValue(uint256 tokenAmount) public {
         vm.assume(tokenAmount <= 1000e18);
-    
-        uint256 expected = Math.mulDiv(
-            tokenAmount,
-            2000e18,
-            1e18
-        );
-        
+
+        uint256 expected = Math.mulDiv(tokenAmount, 2000e18, 1e18);
 
         uint256 amount = oracle.calculateTokenWorthInUsd(address(wethToken), tokenAmount);
-        console2.log("tokenAmount:", tokenAmount);   
+        console2.log("tokenAmount:", tokenAmount);
         assertEq(expected, amount);
     }
 
     function testFuzzGetTokenAmount(uint256 usdAmount) public {
         vm.assume(usdAmount > 0 && usdAmount <= 1000e18);
-        
+
         uint256 expected = (usdAmount * 1e18) / 2000e18;
 
         uint256 amount = oracle.usdWorthToTokenAmount(address(wethToken), usdAmount);
@@ -250,13 +242,11 @@ contract PriceFeedOracleTest is Test {
         vm.assume(token != address(wethToken));
         vm.assume(token != address(usdcToken));
 
-        vm.expectRevert(
-            PriceFeedOracle.PriceFeedOracle__TokenNotSupported.selector
-        );
+        vm.expectRevert(PriceFeedOracle.PriceFeedOracle__TokenNotSupported.selector);
 
         oracle.calculateTokenWorthInUsd(token, 1 ether);
     }
-    
+
     function testFuzzIfPriceIsNegative(int256 value) public {
         vm.assume(value < 0);
         ethPriceFeed.updateAnswer(value);
@@ -264,9 +254,10 @@ contract PriceFeedOracleTest is Test {
         vm.expectRevert(PriceFeedOracle.PriceFeedOracle__InvalidPriceFeed.selector);
         oracle.getPriceInUsd(address(wethToken));
     }
+
     function testFuzzWhenFeedDecimalIsGreaterThan18(uint8 decimal) public {
         vm.assume(decimal > 18 && decimal <= 73);
-        MockV3Aggregator newFeed = new MockV3Aggregator(decimal, int256(2000 * 10**decimal));
+        MockV3Aggregator newFeed = new MockV3Aggregator(decimal, int256(2000 * 10 ** decimal));
 
         PriceFeedOracle newOracle =
             new PriceFeedOracle(address(usdcToken), address(usdcPriceFeed), address(wethToken), address(newFeed));
@@ -280,15 +271,8 @@ contract PriceFeedOracleTest is Test {
         vm.assume(token.code.length == 0);
         vm.assume(token != address(0));
 
-        vm.expectRevert(
-            PriceFeedOracle.PriceFeedOracle__InvalidAddress.selector
-        );
+        vm.expectRevert(PriceFeedOracle.PriceFeedOracle__InvalidAddress.selector);
 
-        new PriceFeedOracle(
-            token,
-            address(usdcPriceFeed),
-            address(wethToken),
-            address(ethPriceFeed)
-        );
+        new PriceFeedOracle(token, address(usdcPriceFeed), address(wethToken), address(ethPriceFeed));
     }
 }

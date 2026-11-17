@@ -4,15 +4,13 @@ pragma solidity ^0.8.24;
 ///////////////////////////////////////////////////////
 ///    IMPORTS
 ///////////////////////////////////////////////////////
-import{console2} from "forge-std/Test.sol";
-import{LendingSetUp} from "test/helpers/LendingSetUp.sol";
-import{Lending} from "src/Lending.sol";
-import{IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
-import{Math} from "@openzeppelin/contracts/utils/math/Math.sol";
+import {console2} from "forge-std/Test.sol";
+import {LendingSetUp} from "test/helpers/LendingSetUp.sol";
+import {Lending} from "src/Lending.sol";
+import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
-
-contract LendingFuzz is LendingSetUp{
-
+contract LendingFuzz is LendingSetUp {
     ///////////////////////////////////////////////////////
     ///    FUZZ
     ///////////////////////////////////////////////////////
@@ -21,14 +19,12 @@ contract LendingFuzz is LendingSetUp{
         vm.assume(_fakeOracle != address(0));
         vm.assume(_fakeOracle.code.length == 0);
 
-        vm.expectRevert(
-            Lending.Lending__OracleContractHasNoCode.selector
-        );
+        vm.expectRevert(Lending.Lending__OracleContractHasNoCode.selector);
 
         new Lending(_fakeOracle);
     }
 
-    function testFuzzLendWorks(uint256 amount) public{
+    function testFuzzLendWorks(uint256 amount) public {
         vm.assume(amount > 1000e18 && amount < 100_000e18);
 
         aliceLendWeth(amount);
@@ -36,36 +32,27 @@ contract LendingFuzz is LendingSetUp{
         assertEq(protocolBalance, amount);
     }
 
-    function testFuzzLendUnsupportedToken(address token) public{
+    function testFuzzLendUnsupportedToken(address token) public {
         uint256 lendAmount = 2 ether;
-        vm.assume(token != address(0) &&
-                    token != address(wethToken) &&
-                    token != address(usdcToken)
-        );
-        
-        vm.expectRevert(
-            Lending.Lending__TokenNotSupported.selector
-        );
+        vm.assume(token != address(0) && token != address(wethToken) && token != address(usdcToken));
+
+        vm.expectRevert(Lending.Lending__TokenNotSupported.selector);
         vm.prank(alice);
         lend.lend(lendAmount, token);
     }
 
-    function testFuzzDepositLessThanMinAmount(uint256 amountInUsd) public{
+    function testFuzzDepositLessThanMinAmount(uint256 amountInUsd) public {
         amountInUsd = bound(amountInUsd, 1e18, 999e18);
-        
+
         uint256 wethTokenAmount = oracle.usdWorthToTokenAmount(address(wethToken), amountInUsd);
         wethToken.mint(alice, wethTokenAmount);
         vm.prank(alice);
         IERC20(address(wethToken)).approve(address(lend), wethTokenAmount);
 
-
         console2.log("Weth Token Amount:", wethTokenAmount);
-        vm.expectRevert(
-            Lending.Lending__LessThanMinimalAmount.selector
-        );
+        vm.expectRevert(Lending.Lending__LessThanMinimalAmount.selector);
         vm.prank(alice);
         lend.lend(wethTokenAmount, address(wethToken));
-
 
         //USDC
         uint256 usdcAmountToMint = oracle.usdWorthToTokenAmount(address(usdcToken), amountInUsd);
@@ -74,21 +61,18 @@ contract LendingFuzz is LendingSetUp{
         IERC20(address(usdcToken)).approve(address(lend), usdcAmountToMint);
 
         console2.log("Usdc Token Amount:", usdcAmountToMint);
-        vm.expectRevert(
-            Lending.Lending__LessThanMinimalAmount.selector
-        );
+        vm.expectRevert(Lending.Lending__LessThanMinimalAmount.selector);
         vm.prank(alice);
         lend.lend(usdcAmountToMint, address(usdcToken));
     }
+
     function testFuzzCancelPositionWorks(uint256 amount) public {
         vm.assume(amount >= 1000e18 && amount < 100_000e18);
         address secondLender = address(101);
 
         // Fill the box with 20 lenders
         for (uint256 i = 0; i < 20; i++) {
-            address lender = i == 0
-                ? alice
-                : address(uint160(100 + i));
+            address lender = i == 0 ? alice : address(uint160(100 + i));
 
             usdcToken.mint(lender, amount);
 
@@ -99,21 +83,14 @@ contract LendingFuzz is LendingSetUp{
         }
 
         // Get Alice's position ID
-        (, bytes32 boxId,) = lend.lentPositions(
-            alice,
-            address(usdcToken),
-            0
-        );
+        (, bytes32 boxId,) = lend.lentPositions(alice, address(usdcToken), 0);
 
         // Alice cancels position 1
         vm.prank(alice);
         lend.cancelPosition(address(usdcToken), 1);
 
         // Check that Alice received her withdrawal credit
-        uint256 balance = lend.neutralBalance(
-            alice,
-            address(usdcToken)
-        );
+        uint256 balance = lend.neutralBalance(alice, address(usdcToken));
 
         assertGt(balance, 0);
         assertLe(balance, amount);
@@ -123,22 +100,18 @@ contract LendingFuzz is LendingSetUp{
         lend.lentPositions(alice, address(usdcToken), 0);
 
         // Check that Alice's entry was removed from the pending box
-        (address firstLender,,,,,,) = lend.pendingBoxes(
-            address(usdcToken),
-            boxId,
-            0
-        );
+        (address firstLender,,,,,,) = lend.pendingBoxes(address(usdcToken), boxId, 0);
 
         assertEq(firstLender, secondLender);
     }
-    function testFuzzCancelInvalidPosition(uint256 position) public{
+
+    function testFuzzCancelInvalidPosition(uint256 position) public {
         position = bound(position, 2, 255);
 
         uint256 amount = 2000e18;
 
-        for(uint256 i = 0; i < 20; i++){
-            address lender = 
-                        i == 0 ? alice : address(uint160(1 + i));
+        for (uint256 i = 0; i < 20; i++) {
+            address lender = i == 0 ? alice : address(uint160(1 + i));
             wethToken.mint(lender, amount);
 
             vm.startPrank(lender);
@@ -147,18 +120,16 @@ contract LendingFuzz is LendingSetUp{
             vm.stopPrank();
         }
 
-        vm.expectRevert(
-            Lending.Lending__PositionDoesNotExist.selector
-        );
+        vm.expectRevert(Lending.Lending__PositionDoesNotExist.selector);
         vm.prank(alice);
         lend.cancelPosition(address(wethToken), uint256(position));
     }
-    function testFuzzWithdrawMoreThanBalance(uint256 amount) public{
+
+    function testFuzzWithdrawMoreThanBalance(uint256 amount) public {
         amount = bound(amount, 1000e6, 100_000e6);
 
-        for(uint256 i = 0; i < 20; i++){
-            address lender = 
-                        i == 0 ? alice : address(uint160(1 + i));
+        for (uint256 i = 0; i < 20; i++) {
+            address lender = i == 0 ? alice : address(uint160(1 + i));
             usdcToken.mint(lender, amount);
 
             vm.startPrank(lender);
@@ -177,21 +148,18 @@ contract LendingFuzz is LendingSetUp{
 
         assertEq(balance, expectedBalance);
 
-        vm.expectRevert(
-            Lending.Lending__InsufficientBalance.selector
-        );
+        vm.expectRevert(Lending.Lending__InsufficientBalance.selector);
         vm.prank(alice);
         lend.withdraw(address(usdcToken), amount);
-
     }
-    function testFuzzProcessPendingWithdrawalTimeNotUpto12(uint256 time) public{
+
+    function testFuzzProcessPendingWithdrawalTimeNotUpto12(uint256 time) public {
         vm.assume(time < 12 hours);
 
         uint256 amount = 2000e6;
 
-        for(uint256 i = 0; i < 20; i++){
-            address lender = 
-                        i == 0 ? alice : address(uint160(1 + i));
+        for (uint256 i = 0; i < 20; i++) {
+            address lender = i == 0 ? alice : address(uint160(1 + i));
             usdcToken.mint(lender, amount);
 
             vm.startPrank(lender);
@@ -215,7 +183,6 @@ contract LendingFuzz is LendingSetUp{
         vm.prank(alice);
         // more than 30% of balance
         lend.withdraw(address(usdcToken), balance);
-        
 
         // check protocol's accounting
         uint256 balanceAfter = lend.neutralBalance(alice, address(usdcToken));
@@ -231,16 +198,13 @@ contract LendingFuzz is LendingSetUp{
 
         // check that it has taken a pending withdrawal position
         uint256 length = lend.getPendWithdrawalLength(alice);
-        (, uint256 requestTime,,) =
-            lend.pendingWithdrawals(alice, length - 1);
+        (, uint256 requestTime,,) = lend.pendingWithdrawals(alice, length - 1);
 
         assertEq(requestTime, block.timestamp);
 
         vm.warp(time);
 
-        vm.expectRevert(
-            Lending.Lending__TransactionPending.selector
-        );
+        vm.expectRevert(Lending.Lending__TransactionPending.selector);
         vm.prank(alice);
         lend.processPendingWithdrawal(length);
     }
