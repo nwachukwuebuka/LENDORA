@@ -46,15 +46,16 @@ contract LendingHandler is helperFunctionsTest {
     }
 
     function LendWeth(uint256 amount) external {
+        amount = bound(amount, 5e17, 100_000e18);
+
         aliceLendWeth(amount);
+        totalWethDeposited += amount;
     }
 
     function LendUsdc(uint256 amount) external {
         amount = bound(amount, 1000e6, 100_000e6);
 
         aliceLendUsdc(amount);
-
-        totalWethDeposited += amount;
     }
 
     function LenderUsdc20(uint256 amount) external {
