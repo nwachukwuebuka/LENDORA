@@ -4,14 +4,13 @@ pragma solidity ^0.8.24;
 ///////////////////////////////////////////////////////
 ///    IMPORTS
 ///////////////////////////////////////////////////////
-import{Test} from "forge-std/Test.sol";
+import {Test} from "forge-std/Test.sol";
 import {Lending} from "src/Lending.sol";
 import {Borrowing} from "src/Borrowing.sol";
-import{IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
+import {IERC20} from "@openzeppelin/contracts/interfaces/IERC20.sol";
 import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 
-abstract contract helperFunctionsTest is Test{
-
+abstract contract helperFunctionsTest is Test {
     ///////////////////////////////////////////////////////
     ///    VARIABLES
     ///////////////////////////////////////////////////////
@@ -23,8 +22,7 @@ abstract contract helperFunctionsTest is Test{
     address alice;
     address bob;
 
-
-     ///////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////
     ///    HELPER FUNCTIONS
     ///////////////////////////////////////////////////////
 
@@ -74,5 +72,4 @@ abstract contract helperFunctionsTest is Test{
         vm.stopPrank();
     }
 }
-
 

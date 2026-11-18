@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-
 ///////////////////////////////////////////////////////
 ///    IMPORTS
 ///////////////////////////////////////////////////////
-import{helperFunctionsTest} from "../../helpers/helperFunctionsTest.sol";
-import{PriceFeedOracle} from "src/PriceFeedOracle.sol";
+import {helperFunctionsTest} from "../../helpers/helperFunctionsTest.sol";
+import {PriceFeedOracle} from "src/PriceFeedOracle.sol";
 import {MockV3Aggregator} from "../../mocks/MockV3Aggregator.sol";
 import {Lending} from "src/Lending.sol";
 import {ERC20Mock} from "../../mocks/ERC20Mock.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
-
-contract LendingHandler is helperFunctionsTest{
-
+contract LendingHandler is helperFunctionsTest {
     ///////////////////////////////////////////////////////
     ///    VARIABLES
     ///////////////////////////////////////////////////////
@@ -24,8 +21,15 @@ contract LendingHandler is helperFunctionsTest{
     uint256 public totalWethWithdrawn;
     uint256 public totalWethDeposited;
 
-
-    constructor(address _oracle, address _wethToken, address _usdcToken,  MockV3Aggregator _ethPriceFeed,  MockV3Aggregator _usdcPriceFeed, Lending _lend, address _alice){
+    constructor(
+        address _oracle,
+        address _wethToken,
+        address _usdcToken,
+        MockV3Aggregator _ethPriceFeed,
+        MockV3Aggregator _usdcPriceFeed,
+        Lending _lend,
+        address _alice
+    ) {
         oracle = PriceFeedOracle(_oracle);
         wethToken = ERC20Mock(_wethToken);
         usdcToken = ERC20Mock(_usdcToken);
@@ -35,15 +39,13 @@ contract LendingHandler is helperFunctionsTest{
         alice = _alice;
     }
 
-    function wethWorth(uint96 price) external{
-
-        if(price < 1000e8) return;
+    function wethWorth(uint96 price) external {
+        if (price < 1000e8) return;
 
         ethPriceFeed.updateAnswer(int256(uint256(price)));
     }
 
     function LendWeth(uint256 amount) external {
-
         aliceLendWeth(amount);
     }
 
@@ -55,21 +57,14 @@ contract LendingHandler is helperFunctionsTest{
         totalWethDeposited += amount;
     }
 
-
-
-    function LenderUsdc20(uint256 amount) external{
+    function LenderUsdc20(uint256 amount) external {
         helperUsdc20deposit();
     }
 
-    function withDrawWeth(uint256 amount) external{
-
-        amount = bound(amount, 
-            1, 3e17
-        );
+    function withDrawWeth(uint256 amount) external {
+        amount = bound(amount, 1, 3e17);
 
         vm.prank(alice);
         lend.withdraw(address(wethToken), amount);
     }
-   
-
 }

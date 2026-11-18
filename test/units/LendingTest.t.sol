@@ -532,30 +532,23 @@ contract LendingTest is LendingSetUp {
         lend.setPenaltyRate(rate);
     }
 
-    function testLendStatusPending() public{
+    function testLendStatusPending() public {
         uint256 amount = 1000e6;
         aliceLendUsdc(amount);
         bytes32 id = lend.idHolder(address(usdcToken));
 
         string memory status = lend.getLendStatus(id, address(usdcToken));
 
-        assertEq(
-            status, "Pending"
-        );
+        assertEq(status, "Pending");
     }
 
-    function testLendStatusInPosition() public{
+    function testLendStatusInPosition() public {
         helperWeth20deposit();
-
 
         bytes32 id = lend.idHolder(address(wethToken));
 
         string memory status = lend.getLendStatus(id, address(wethToken));
 
-        assertEq(
-            status, "In Position"
-        );
+        assertEq(status, "In Position");
     }
-
-
 }

@@ -230,15 +230,13 @@ contract Lending is Ownable, ReentrancyGuard {
         }
 
         uint256 worth = priceOracle.calculateTokenWorthInUsd(_token, _amount);
-        
 
         if (worth < minimumDeposit) {
             revert Lending__LessThanMinimalAmount();
         }
 
-        if(idHolder[_token] == bytes32(0) || pendingBoxes[_token][_id].length != 20){
+        if (idHolder[_token] == bytes32(0) || pendingBoxes[_token][_id].length != 20) {
             idHolder[_token] = _id;
-            
         }
 
         IERC20(_token).safeTransferFrom(msg.sender, address(this), _amount);
@@ -739,9 +737,8 @@ contract Lending is Ownable, ReentrancyGuard {
         return IDs[token].length;
     }
 
-    function getLengthOfBox(address token, bytes32 id) public view returns(uint256){
-        return pendingBoxes[token][id].length;  
-
+    function getLengthOfBox(address token, bytes32 id) public view returns (uint256) {
+        return pendingBoxes[token][id].length;
     }
 
     /**

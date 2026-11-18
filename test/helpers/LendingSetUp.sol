@@ -9,10 +9,9 @@ import {ERC20Mock} from "test/mocks/ERC20Mock.sol";
 import {MockV3Aggregator} from "test/mocks/MockV3Aggregator.sol";
 import {Borrowing} from "src/Borrowing.sol";
 import {Lending} from "src/Lending.sol";
-import{helperFunctionsTest} from "./helperFunctionsTest.sol";
+import {helperFunctionsTest} from "./helperFunctionsTest.sol";
 
 import {LendingHandler} from "../invariants/handlers/LendingHandler.sol";
-
 
 abstract contract LendingSetUp is helperFunctionsTest {
     ///////////////////////////////////////////////////////
@@ -40,11 +39,10 @@ abstract contract LendingSetUp is helperFunctionsTest {
         alice = makeAddr("alice");
         bob = makeAddr("bob");
 
-
         // invaraints
-        handler = new LendingHandler(address(oracle), address(wethToken), address(usdcToken), ethPriceFeed, usdcPriceFeed, lend, alice);
+        handler = new LendingHandler(
+            address(oracle), address(wethToken), address(usdcToken), ethPriceFeed, usdcPriceFeed, lend, alice
+        );
         targetContract(address(handler));
-        
     }
-
 }
