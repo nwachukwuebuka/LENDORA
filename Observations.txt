@@ -1,0 +1,1072 @@
+LENDORA / PRICEFEEDORACLE FOUNDRY + SEPOLIA DEPLOYMENT AND ETHERSCAN
+VERIFICATION A practical command-line learning guide Date: 17 November
+2026
+
+====================================================================== 1.
+WHAT WE ACCOMPLISHED
+======================================================================
+
+We compiled and deployed the PriceFeedOracle Solidity contract from the
+Lendora Foundry project to the Sepolia Ethereum test network.
+
+Successful deployment details:
+
+Contract: PriceFeedOracle Network: Sepolia Chain ID: 11155111 Contract
+address: 0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+
+Deployment transaction:
+0x5da3f65a67280e942721ff54a105e8684249774b97fe647c43645a68b77ba6a3
+
+Block: 12154304 Gas used: 3256526 Gas price: 0.050000015 gwei ETH paid:
+0.00016282634884789 ETH
+
+Etherscan verification was then submitted. Etherscan accepted the
+request, but its status was still “Pending in queue” when we stopped.
+
+Etherscan verification GUID:
+1awnbfp9gtwmeadwwdbev35wvfywaewhwce98wc3dbbi6tmvcc
+
+Sourcify job ID: 700708fd-24f4-42e1-b564-56c761fbfb32
+
+Important distinction: Deployment is complete. Source-code verification
+is pending. A pending verification does NOT undo or invalidate
+deployment.
+
+Etherscan contract page:
+https://sepolia.etherscan.io/address/0x864df8369c1f5ad1a66e6f137c6c09eda1924522
+
+======================================================================
+2. THE TOOLS AND WHAT EACH ONE DOES
+======================================================================
+
+LINUX / UBUNTU (inside WSL2) The command-line operating system
+environment in which the project lives. You used Windows 11 with WSL2
+Ubuntu and VS Code connected to WSL.
+
+BASH The command interpreter / shell. It reads commands such as cd,
+export, source, forge, cast, and python3.
+
+FOUNDRY Ethereum smart-contract development toolkit. - forge: build,
+test, script, deploy, and verify contracts. - cast: interact with
+Ethereum networks, read data, inspect receipts. - anvil: local Ethereum
+development node. - chisel: Solidity command-line REPL. - foundryup:
+Foundry version manager/updater.
+
+SOLC The Solidity compiler. It converts Solidity source into EVM
+bytecode. Foundry can download/manage the compiler version configured
+for a project.
+
+ALCHEMY RPC provider. It gives your tools an endpoint through which they
+can communicate with Sepolia nodes. It does not deploy your contract by
+itself. Foundry signs and submits the transaction using your wallet key,
+and sends it through the RPC endpoint.
+
+SEPOLIA Ethereum test network. It behaves like Ethereum for development,
+but uses test ETH rather than mainnet ETH.
+
+ETHERSCAN Block explorer. It displays blocks, transactions, addresses,
+bytecode, and (after verification) readable Solidity source code.
+
+ETHERSCAN API KEY Authenticates requests to Etherscan’s API /
+verification service. It is NOT a wallet key and cannot sign
+transactions or spend your ETH.
+
+======================================================================
+3. OPEN THE PROJECT IN WSL UBUNTU
+======================================================================
+
+Project directory used:
+
+~/FoundryFolder/Lendora
+
+Command:
+
+cd ~/FoundryFolder/Lendora
+
+Explanation: cd means “change directory”. ~ means your Linux home
+directory. The command moves the shell into the Lendora project
+directory.
+
+Useful commands:
+
+pwd
+
+Prints the current working directory. Use it to confirm where you are.
+
+ls
+
+Lists files and folders in the current directory.
+
+ls -la
+
+Lists files including hidden files. A filename beginning with a dot,
+such as .env or .gitignore, is hidden by default.
+
+cat foundry.toml
+
+Prints the Foundry configuration file.
+
+cat .env
+
+Prints the environment file. DO NOT share its output: it contains
+secrets.
+
+nano .env
+
+Opens the environment file in the nano terminal text editor. Save with
+Ctrl+O, press Enter, and exit with Ctrl+X.
+
+======================================================================
+4. BASH SYNTAX USED IN THE COMMANDS
+======================================================================
+
+A. Backslash at the end of a line
+
+Example:
+
+forge script script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL”
+–broadcast
+-vvvv
+
+The backslash (\) at the end of a line tells Bash that the command
+continues on the next line. It makes long commands easier to read. It is
+not part of the argument passed to Forge.
+
+B. Environment variables
+
+An environment variable is a named value available to a process.
+
+Example:
+
+SEPOLIA_RPC_URL
+
+PRIVATE_KEY
+
+ETHERSCAN_API_KEY
+
+When a variable is used with a dollar sign:
+
+“$SEPOLIA_RPC_URL”
+
+Bash substitutes the variable’s value.
+
+The quotation marks protect the value from being split into separate
+arguments if it contains special characters.
+
+C. source
+
+Command:
+
+source .env
+
+This reads the .env file into the current Bash session, making its
+variables available to commands launched from that terminal.
+
+Important: Running source .env does not display the secrets. Do not use
+commands that print your private key or API key into chat. Do not commit
+.env to Git.
+
+D. &&
+
+Example:
+
+forge clean && forge build -vvv
+
+The second command runs only if the first command succeeds.
+
+E. Exit status
+
+Many Linux commands return exit status 0 when successful and nonzero
+when something goes wrong. You can inspect the last command’s status
+with:
+
+echo $?
+
+F. Quoting
+
+Use “$VARIABLE” for environment-variable values. This generally
+preserves the value as one shell argument.
+
+======================================================================
+5. ALCHEMY RPC SETUP AND CHECKING THE NETWORK
+======================================================================
+
+Alchemy provides the Sepolia RPC endpoint.
+
+The project .env file contained the deployment configuration variables:
+
+SEPOLIA_RPC_URL=your_alchemy_sepolia_rpc_url
+PRIVATE_KEY=your_wallet_private_key USDC_TOKEN=your_usdc_token_address
+USDC_PRICE_FEED=your_usdc_usd_feed_address
+WETH_TOKEN=your_weth_token_address
+WETH_PRICE_FEED=your_eth_usd_feed_address
+
+Never copy your actual private key or complete RPC URL into a public
+chat, GitHub repository, screenshot, or shared document.
+
+The RPC URL is a credential-like endpoint. Treat it as private.
+
+Load variables:
+
+source .env
+
+Check that the RPC variable exists without printing it:
+
+test -n “$SEPOLIA_RPC_URL” && echo “Sepolia RPC URL is loaded”
+
+Check that the private-key variable exists without printing it:
+
+test -n “$PRIVATE_KEY” && echo “Private key variable is loaded”
+
+These checks only confirm that the variables are non-empty. They do not
+prove that the values are correct.
+
+A. Test internet connectivity
+
+Command used:
+
+ping -c 4 google.com
+
+Explanation: ping tests whether a host can be reached. -c 4 means send
+four packets, then stop. This tests general connectivity, not whether
+Alchemy is working.
+
+B. Check the Sepolia chain ID through Alchemy
+
+The RPC method eth_chainId asks the node which chain it is connected to.
+A typical curl request is:
+
+curl -s “$SEPOLIA_RPC_URL”
+-H “Content-Type: application/json”
+–data ‘{“jsonrpc”:“2.0”,“method”:“eth_chainId”,“params”:[],“id”:1}’
+
+Expected Sepolia result:
+
+{“jsonrpc”:“2.0”,“id”:1,“result”:“0xaa36a7”}
+
+0xaa36a7 is hexadecimal for 11155111, Sepolia’s chain ID.
+
+Explanation of curl: curl sends an HTTP request. -s means silent mode
+(less progress output). -H sets an HTTP header. –data supplies the JSON
+request body.
+
+The JSON-RPC method eth_chainId is a read-only request. It does not send
+a transaction or spend ETH.
+
+======================================================================
+6. FOUNDRY VERSION AND PROJECT CONFIGURATION
+======================================================================
+
+Commands used:
+
+forge –version cast –version solc –version which forge
+
+What they do:
+
+forge –version Displays the installed Forge version.
+
+cast –version Displays the installed Cast version.
+
+solc –version Displays the Solidity compiler version if a standalone
+solc executable is installed on PATH. Foundry can manage its own
+compiler, so a missing standalone solc command does not automatically
+mean Forge cannot compile.
+
+which forge Shows which forge executable Bash will run.
+
+Foundry was updated using:
+
+foundryup
+
+The active Foundry binaries were then placed first on PATH:
+
+export PATH=“HOME/.foundry/bin:PATH” hash -r
+
+Explanation: PATH is the list of directories Bash searches for
+executable commands. export makes the updated PATH available to child
+processes. $HOME is your Linux home directory. hash -r clears Bash’s
+remembered command locations, forcing it to search PATH again.
+
+Afterward, which forge showed:
+
+/home/luiztoreno/.foundry/bin/forge
+
+The installed Forge and Cast versions reported 1.9.0.
+
+Project configuration was inspected with:
+
+cat foundry.toml
+
+The configuration included:
+
+[profile.default] src = “src” out = “out” libs = [“lib”] via_ir = true
+optimizer = true optimizer_runs = 200 evm_version = “osaka” solc_version
+= “0.8.38”
+
+remappings = [
+“@openzeppelin/contracts/=lib/openzeppelin-contracts-5.3.0/contracts/” ]
+
+Important: The later successful build log reported solc 0.8.38 and
+evm_version amsterdam. The effective settings reported by a build are
+the settings that actually applied to that build. If the config file and
+build output appear different, inspect the effective configuration
+rather than guessing.
+
+Useful command to inspect effective configuration:
+
+forge config
+
+To inspect just selected values when jq is installed:
+
+forge config –json | jq -r ‘.evm_version, .solc_version’
+
+======================================================================
+7. CLEANING AND BUILDING THE PROJECT
+======================================================================
+
+Commands used:
+
+forge clean
+
+forge build -vvv
+
+Combined:
+
+forge clean && forge build -vvv
+
+What they mean:
+
+forge clean Removes Foundry’s generated build artifacts and cached build
+outputs. It does not delete your Solidity source files.
+
+forge build Compiles the contracts in the project.
+
+-v / -vv / -vvv / -vvvv Verbosity flags. More v characters generally
+produce more diagnostic output. -vvv is useful for build diagnostics.
+
+The successful build reported:
+
+Compiling 54 files with Solc 0.8.38 Compiler run successful with
+warnings
+
+A successful build means the compiler compiled the project. It does not
+prove that every contract is secure or that deployment will succeed.
+
+Security note from this project: The build also reported warnings in
+Lending.sol and Borrowing.sol, including uninitialized-local warnings
+and external-call/reentrancy-related warnings. Those warnings should be
+reviewed before deploying those contracts. They were separate from the
+PriceFeedOracle deployment issue.
+
+======================================================================
+8. UNDERSTANDING THE PRICEFEEDORACLE DEPLOYMENT SCRIPT
+======================================================================
+
+The deployment script used:
+
+script/DeployPriceFeedOracle.s.sol
+
+The script reads these variables from the environment:
+
+PRIVATE_KEY USDC_TOKEN USDC_PRICE_FEED WETH_TOKEN WETH_PRICE_FEED
+
+It then starts a broadcast, creates the PriceFeedOracle contract, logs
+its address, and stops the broadcast.
+
+Key Solidity concepts:
+
+vm.envUint(“PRIVATE_KEY”) Reads an environment variable as a uint256.
+The script uses it as the wallet private key.
+
+vm.envAddress(“USDC_TOKEN”) Reads an environment variable and parses it
+as an Ethereum address.
+
+vm.startBroadcast(privateKey) Tells Foundry to treat subsequent
+transactions in the script as transactions signed by the specified
+wallet when broadcasting.
+
+new PriceFeedOracle(…) Executes contract creation using the constructor
+arguments.
+
+vm.stopBroadcast() Ends the broadcast section.
+
+console2.log(…) Prints a message during script execution. It is useful
+for seeing the predicted/deployed contract address in the script output.
+
+The four constructor arguments were:
+
+USDC token: 0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238
+
+USDC/USD price feed: 0xA2F78ab2355fe2f984D808B5CeE7FD0A93D5270E
+
+WETH token: 0xfff9976782d46CC05630D1f6eBAb18b2324d6B14
+
+ETH/USD price feed: 0x694AA1769357215DE4FAC081bf1f309aDC325306
+
+These are Sepolia addresses. Do not assume they are mainnet addresses.
+
+======================================================================
+9. SIMULATE A DEPLOYMENT BEFORE BROADCASTING
+======================================================================
+
+The command used:
+
+forge script script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL”
+-vvvv
+
+Breakdown:
+
+forge script Runs a Solidity script using Foundry.
+
+script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle Identifies the
+Solidity file and the script contract inside it. The part before the
+colon is the file path. The part after the colon is the contract name.
+
+–rpc-url “$SEPOLIA_RPC_URL” Tells Foundry which RPC endpoint to use.
+Here it is Alchemy’s Sepolia endpoint.
+
+-vvvv Requests very detailed execution traces.
+
+Crucial: This command did NOT include –broadcast. It simulated the
+script and printed the transactions that would be broadcast. It did not
+submit the deployment transaction to Sepolia.
+
+The successful simulation showed:
+
+PriceFeedOracle address: 0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+
+Estimated total gas used for script: 4233483
+
+Estimated amount required: 0.00011642090950449 ETH (this estimate
+changed with the fee conditions on later runs)
+
+Why simulate first? A simulation can catch script errors and constructor
+reverts before a real transaction is submitted. It is a valuable safety
+step, but it is not a guarantee that the on-chain transaction will
+succeed. The target chain’s gas rules, transaction limits, and state can
+matter.
+
+======================================================================
+10. THE FAILED DEPLOYMENTS AND HOW WE DIAGNOSED THEM
+======================================================================
+
+There were earlier failed deployment attempts.
+
+One earlier transaction:
+
+Hash: 0x6f1180de7599fba90d660354946201078b90a0f72e6241ed4e463ee3ea00070c
+
+Contract address recorded: 0x9e40E1b960D79fb2eBA3D50b6A8478E508D6d900
+
+Block: 12154081
+
+Gas used: 1586190
+
+Receipt status: 0 (failed)
+
+A receipt status of 0 means the transaction failed. The transaction was
+included in a block, and the sender paid gas for the work performed, but
+the contract was not successfully created.
+
+A. Why a simulation and an on-chain transaction can differ
+
+We observed that local replay/simulation gas figures did not match the
+actual failed transaction’s gas use. The Sepolia network’s newer gas
+accounting rules and the EVM target/configuration were relevant to the
+investigation.
+
+The important practical lesson: Do not assume a local gas estimate is
+always a perfect prediction of actual on-chain gas consumption,
+especially around network upgrades or changes to EVM gas rules.
+
+B. Gas-estimate multiplier attempt
+
+A previous attempt used:
+
+forge script script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL”
+–gas-estimate-multiplier 300
+–broadcast
+
+This increased the estimated gas limit, but the resulting transaction
+still used a gas limit of 1586190 and failed. Do not assume this option
+will solve every gas-limit problem.
+
+C. A –gas-limit attempt
+
+A previous attempt also used –gas-limit 2000000, but the actual
+submitted transaction did not use the intended limit. The key lesson is
+to inspect the actual transaction details Foundry reports rather than
+assuming a command-line option had the intended effect.
+
+D. Inspecting the failed transaction receipt
+
+Command used:
+
+cast receipt
+0x6f1180de7599fba90d660354946201078b90a0f72e6241ed4e463ee3ea00070c
+–rpc-url “$SEPOLIA_RPC_URL”
+
+What it does: cast receipt asks the RPC node for the mined transaction
+receipt.
+
+Useful receipt fields: status 1 means success; 0 means failure.
+
+gasUsed Gas consumed by the transaction.
+
+blockNumber Block in which the transaction was included.
+
+contractAddress Address created by a contract-creation transaction, if
+creation succeeded. Some RPC receipts may show a predicted/creation
+address even when status is 0; always check status as well.
+
+transactionHash Unique transaction identifier.
+
+This receipt check proved that the earlier transaction had failed.
+
+======================================================================
+11. FOUNDry “UNFINISHED OPERATIONS” AND –START-FRESH
+======================================================================
+
+When we first tried to broadcast after a successful simulation, Foundry
+reported:
+
+The previous broadcast …/run-latest.json has unfinished operations;
+finish it with –resume, or pass –start-fresh to archive it and broadcast
+anew.
+
+Foundry keeps local broadcast records under:
+
+broadcast/
+
+It also stores related sensitive script data under:
+
+cache/
+
+These are local project files. They are not the blockchain itself.
+
+We inspected the previous JSON broadcast record. jq was not installed,
+so we used Python’s built-in JSON module instead.
+
+The inspection command was:
+
+python3 -c ’ import json p =
+“broadcast/DeployPriceFeedOracle.s.sol/11155111/run-latest.json” with
+open(p) as f: data = json.load(f)
+
+for section in (“transactions”, “receipts”): print(f”:“) for item in
+data.get(section, []): keys = (”hash”, “transactionHash”,
+“contractAddress”, “transactionType”, “status”, “gasUsed”) print({k:
+item[k] for k in keys if k in item}) ’
+
+Explanation: python3 runs Python 3. -c means execute the Python code
+supplied as a command string. import json loads Python’s JSON parser.
+open(p) opens the local JSON file. json.load(f) parses the file into
+Python dictionaries/lists. data.get(section, []) reads a section if it
+exists, otherwise uses an empty list. The loop prints only selected
+fields, not the full transaction input.
+
+The output showed a transaction hash but no receipt in the local record.
+We then queried the chain directly with cast receipt and confirmed
+status 0.
+
+After confirming that previous broadcast’s transaction had failed, we
+used:
+
+forge script script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL”
+–broadcast
+–start-fresh
+-vvvv
+
+Meaning: –broadcast Submit the transactions to the network instead of
+only simulating them.
+
+–start-fresh Archive the previous local broadcast/cache run record and
+start a new broadcast run. It does not erase, reverse, or refund an
+on-chain transaction.
+
+Important safety: Do not use –start-fresh blindly if a previous
+transaction may already have succeeded. First inspect the broadcast
+record and query the transaction receipt. Otherwise you risk deploying a
+duplicate contract.
+
+======================================================================
+12. THE SUCCESSFUL DEPLOYMENT COMMAND
+======================================================================
+
+The successful command was:
+
+forge script script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL”
+–broadcast
+–start-fresh
+-vvvv
+
+Foundry reported:
+
+[Success] Hash:
+0x5da3f65a67280e942721ff54a105e8684249774b97fe647c43645a68b77ba6a3
+
+Contract: PriceFeedOracle
+
+Contract Address: 0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+
+Block: 12154304
+
+Paid: 0.00016282634884789 ETH
+
+Gas: 3256526
+
+The final line said:
+
+ONCHAIN EXECUTION COMPLETE & SUCCESSFUL.
+
+This is the successful deployment. The address above is your deployed
+PriceFeedOracle address on Sepolia.
+
+======================================================================
+13. INDEPENDENTLY CHECK THAT CONTRACT CODE EXISTS
+======================================================================
+
+Command:
+
+cast code 0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+–rpc-url “$SEPOLIA_RPC_URL”
+
+What it does: cast code asks the node for the runtime bytecode stored at
+an address.
+
+How to interpret: A long hexadecimal result beginning with 0x and
+containing bytecode indicates code exists at that address. A result of
+exactly 0x usually means there is no contract bytecode at that address
+on the queried network.
+
+This command is a useful independent check. Make sure the RPC URL points
+to Sepolia, not another network.
+
+You can also inspect the contract on Etherscan:
+
+https://sepolia.etherscan.io/address/0x864df8369c1f5ad1a66e6f137c6c09eda1924522
+
+======================================================================
+14. DEPLOYMENT VS SOURCE-CODE VERIFICATION
+======================================================================
+
+These are different operations.
+
+DEPLOYMENT: Sends a contract-creation transaction to the blockchain. The
+blockchain stores the contract’s runtime bytecode at an address.
+Deployment consumes gas and costs ETH.
+
+VERIFICATION: Sends the Solidity source code and compiler settings to a
+block explorer. The explorer compiles the source and checks whether the
+resulting bytecode matches the deployed contract. Verification does not
+deploy the contract again.
+
+Before verification: Etherscan can still show the address, transaction
+history, bytecode, and other on-chain information. It does not show your
+original readable Solidity source as verified code.
+
+After successful verification: Etherscan displays the submitted Solidity
+source and ABI, together with compiler/verification information.
+
+Contract address: 0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+
+======================================================================
+15. GETTING AN ETHERSCAN API KEY
+======================================================================
+
+Website: https://etherscan.io/register
+
+API key dashboard: https://etherscan.io/myapikey
+
+General steps: 1. Create an Etherscan account. 2. Log in. 3. Open the
+API Keys dashboard. 4. Add a key, for example with the app name
+“Lendora”. 5. Copy the key.
+
+The API key authenticates requests to Etherscan. It is not your wallet
+private key and cannot sign transactions.
+
+Add it to the project’s .env file:
+
+ETHERSCAN_API_KEY=your_actual_etherscan_api_key
+
+Then load the file into the current terminal:
+
+source .env
+
+Do not paste the actual key into chat or commit it to Git.
+
+Optional safe check that it loaded:
+
+test -n “$ETHERSCAN_API_KEY” && echo “Etherscan API key is loaded”
+
+This checks only that it is non-empty. Do not print the key to verify
+it.
+
+======================================================================
+16. SUBMITTING SOURCE-CODE VERIFICATION WITH FOUNDRY
+======================================================================
+
+The command used:
+
+forge verify-contract
+0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+src/PriceFeedOracle.sol:PriceFeedOracle
+–chain sepolia
+–etherscan-api-key “$ETHERSCAN_API_KEY”
+–watch
+
+Breakdown:
+
+forge verify-contract Foundry command for submitting source-code
+verification.
+
+0x864… Address of the already-deployed contract.
+
+src/PriceFeedOracle.sol:PriceFeedOracle Solidity source file path,
+followed by the contract name after the colon.
+
+–chain sepolia Tells Foundry which chain’s explorer should be used.
+
+–etherscan-api-key “$ETHERSCAN_API_KEY” Passes the API key from the
+environment variable to Foundry. The option name is literal; the value
+in quotes is expanded by Bash.
+
+–watch After submitting, Foundry repeatedly checks the verification
+result. It waits for a result for a limited number of attempts. It does
+not mean “wait forever”.
+
+The first command without –etherscan-api-key relied on Foundry finding
+the key through configuration/environment. The explicit option in the
+second command makes the key source clear.
+
+======================================================================
+17. UNDERSTANDING THE VERIFICATION RESPONSE
+======================================================================
+
+Our verification command returned:
+
+Response: OK Submitted contract for verification GUID:
+1awnbfp9gtwmeadwwdbev35wvfywaewhwce98wc3dbbi6tmvcc
+
+This means Etherscan accepted the verification submission. It does NOT
+mean verification had already completed.
+
+Then Foundry checked and received:
+
+Response: NOTOK Details: Pending in queue
+
+Foundry tried several times, then stopped with:
+
+Error: Checking verification result failed Context: Verification is
+still pending…
+
+Interpretation: The request was queued and still waiting for Etherscan
+to process it. The output did not establish that source verification had
+failed. Foundry’s –watch retries were exhausted; that does not cancel
+the Etherscan request.
+
+The GUID is the verification request’s tracking identifier. It
+identifies the request, not the contract and not the wallet.
+
+The contract address identifies the deployed contract. The GUID
+identifies the verification job.
+
+Sourcify also accepted a submission and returned job ID:
+
+700708fd-24f4-42e1-b564-56c761fbfb32
+
+======================================================================
+18. CHECKING VERIFICATION STATUS AGAIN
+======================================================================
+
+A one-time Foundry status check can be made using:
+
+forge verify-check
+1awnbfp9gtwmeadwwdbev35wvfywaewhwce98wc3dbbi6tmvcc
+–chain sepolia
+–etherscan-api-key “$ETHERSCAN_API_KEY”
+
+This checks the existing verification request. It does not submit a new
+verification request or deploy another contract.
+
+If it reports pending, wait and run it again later. If it reports
+success, open the Etherscan Contract tab and confirm that the readable
+source code is displayed. If it reports failure, read the returned
+reason before changing compiler settings or resubmitting.
+
+Etherscan contract page / code tab:
+
+https://sepolia.etherscan.io/address/0x864df8369c1f5ad1a66e6f137c6c09eda1924522#code
+
+======================================================================
+19. WHY THE API KEY AND WALLET PRIVATE KEY ARE DIFFERENT
+======================================================================
+
+PRIVATE KEY: Used by the wallet to sign transactions. A signed
+transaction authorizes actions from that wallet, such as deploying a
+contract or transferring ETH/tokens. Keep it extremely secret. Never
+share it.
+
+ETHERSCAN API KEY: Used to authenticate API requests to Etherscan. It is
+used for services such as source verification and API queries. It does
+not sign Ethereum transactions and cannot spend wallet ETH.
+
+CONTRACT ADDRESS: Public identifier of the deployed smart contract.
+
+TRANSACTION HASH: Public identifier of a particular transaction.
+
+VERIFICATION GUID: Identifier for a particular Etherscan verification
+request.
+
+CHAIN ID: Numeric identifier of the network. Sepolia is 11155111.
+
+RPC URL: Endpoint through which software sends JSON-RPC requests to a
+node provider such as Alchemy. Treat your personal endpoint as private.
+
+======================================================================
+20. A REPEATABLE DEPLOYMENT WORKFLOW FOR FUTURE CONTRACTS
+======================================================================
+
+Use this sequence for a future deployment. Adjust the script path and
+contract name for the contract being deployed.
+
+1.  Enter the project:
+
+cd ~/FoundryFolder/Lendora
+
+2.  Load environment variables:
+
+source .env
+
+3.  Confirm the RPC variable is present without printing its value:
+
+test -n “$SEPOLIA_RPC_URL” && echo “RPC variable loaded”
+
+4.  Check the network chain ID:
+
+curl -s “$SEPOLIA_RPC_URL”
+-H “Content-Type: application/json”
+–data ‘{“jsonrpc”:“2.0”,“method”:“eth_chainId”,“params”:[],“id”:1}’
+
+Confirm result 0xaa36a7 (Sepolia).
+
+5.  Check Foundry:
+
+forge –version cast –version
+
+6.  Clean and compile:
+
+forge clean && forge build -vvv
+
+7.  Run tests relevant to the contract:
+
+forge test
+
+For a particular test:
+
+forge test –match-test testName
+
+For a particular test contract:
+
+forge test –match-contract TestContractName
+
+8.  Simulate deployment WITHOUT –broadcast:
+
+forge script script/YourDeployScript.s.sol:YourDeployScript
+–rpc-url “$SEPOLIA_RPC_URL”
+-vvvv
+
+Inspect constructor execution, predicted address, gas estimate, and
+errors.
+
+9.  Only after reviewing the simulation, broadcast:
+
+forge script script/YourDeployScript.s.sol:YourDeployScript
+–rpc-url “$SEPOLIA_RPC_URL”
+–broadcast
+-vvvv
+
+If Foundry reports an unfinished previous broadcast, inspect its record
+and transaction receipts first. Do not automatically use –start-fresh.
+
+10. Save the resulting contract address and transaction hash in your
+    deployment notes.
+
+11. Check the transaction receipt:
+
+cast receipt TRANSACTION_HASH –rpc-url “$SEPOLIA_RPC_URL”
+
+Confirm status is 1.
+
+12. Check deployed runtime bytecode:
+
+cast code CONTRACT_ADDRESS –rpc-url “$SEPOLIA_RPC_URL”
+
+Confirm the result is not exactly 0x.
+
+13. Verify source code:
+
+forge verify-contract
+CONTRACT_ADDRESS
+src/YourContract.sol:YourContract
+–chain sepolia
+–etherscan-api-key “$ETHERSCAN_API_KEY”
+–watch
+
+14. If Etherscan says pending, check the existing GUID later:
+
+forge verify-check GUID
+–chain sepolia
+–etherscan-api-key “$ETHERSCAN_API_KEY”
+
+15. Open the Etherscan Contract tab and confirm source code is visible.
+
+======================================================================
+21. IMPORTANT SAFETY AND ENGINEERING HABITS
+======================================================================
+
+1.  Never paste PRIVATE_KEY, .env contents, or a complete private RPC
+    URL into public chats, GitHub, issue trackers, or screenshots.
+
+2.  Make sure .env is ignored by Git. Check:
+
+cat .gitignore
+
+It should include:
+
+.env
+
+If it does not, add it. Do not commit secrets.
+
+3.  A successful compile is not proof of security.
+
+4.  A successful simulation is not proof that the live transaction will
+    succeed. Always inspect the actual receipt after broadcasting.
+
+5.  A transaction with status 0 failed, even if a contract address
+    appears in some deployment output or local record.
+
+6.  Do not broadcast repeatedly just because an explorer page is slow.
+    Check the transaction hash and receipt first.
+
+7.  Do not use –start-fresh until you understand the previous broadcast
+    record. It archives local run files; it does not undo blockchain
+    history.
+
+8.  Record each deployed contract’s:
+
+    -   Network and chain ID
+    -   Contract name
+    -   Contract address
+    -   Deployment transaction hash
+    -   Block number
+    -   Compiler version
+    -   EVM version
+    -   Optimizer settings
+    -   Constructor arguments
+    -   Verification status / GUID
+
+9.  Keep deployment artifacts and source-code versions consistent. If
+    source code or compiler settings change after deployment,
+    verification may not match the deployed bytecode.
+
+10. Treat compiler warnings as work to investigate, especially warnings
+    in financial code such as lending and borrowing. Do not dismiss
+    warnings simply because compilation succeeded.
+
+======================================================================
+22. QUICK COMMAND REFERENCE
+======================================================================
+
+Move to project: cd ~/FoundryFolder/Lendora
+
+Show current directory: pwd
+
+List files: ls -la
+
+Read Foundry config: cat foundry.toml
+
+Edit environment file: nano .env
+
+Load environment: source .env
+
+Check variable exists without revealing it: test -n “$SEPOLIA_RPC_URL”
+&& echo “RPC loaded”
+
+Check internet: ping -c 4 google.com
+
+Check Sepolia chain ID: curl -s “$SEPOLIA_RPC_URL” -H “Content-Type:
+application/json”
+–data ‘{“jsonrpc”:“2.0”,“method”:“eth_chainId”,“params”:[],“id”:1}’
+
+Check Forge: forge –version
+
+Check Cast: cast –version
+
+Find Forge executable: which forge
+
+Update Foundry: foundryup
+
+Put Foundry binaries first on PATH: export PATH=“HOME/.foundry/bin:PATH”
+hash -r
+
+Clean build artifacts: forge clean
+
+Compile: forge build -vvv
+
+Run tests: forge test
+
+Simulate deployment: forge script
+script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL” -vvvv
+
+Broadcast deployment: forge script
+script/DeployPriceFeedOracle.s.sol:DeployPriceFeedOracle
+–rpc-url “$SEPOLIA_RPC_URL” –broadcast -vvvv
+
+Inspect receipt: cast receipt TRANSACTION_HASH –rpc-url
+“$SEPOLIA_RPC_URL”
+
+Inspect deployed code: cast code CONTRACT_ADDRESS –rpc-url
+“$SEPOLIA_RPC_URL”
+
+Inspect a local JSON broadcast file with Python: python3 -c ‘import
+json; print(json.load(open(“PATH_TO_JSON_FILE”)))’
+
+Verify source: forge verify-contract CONTRACT_ADDRESS
+src/FILE.sol:ContractName
+–chain sepolia –etherscan-api-key “$ETHERSCAN_API_KEY” –watch
+
+Check verification GUID: forge verify-check GUID –chain sepolia
+–etherscan-api-key “$ETHERSCAN_API_KEY”
+
+======================================================================
+23. FINAL STATUS AT THE END OF THIS WORK SESSION
+======================================================================
+
+DEPLOYMENT: SUCCESSFUL
+
+CONTRACT: PriceFeedOracle
+
+NETWORK: Sepolia (chain ID 11155111)
+
+ADDRESS: 0x864DF8369C1F5Ad1A66e6f137c6C09eda1924522
+
+DEPLOYMENT TRANSACTION:
+0x5da3f65a67280e942721ff54a105e8684249774b97fe647c43645a68b77ba6a3
+
+ETHERSCAN SOURCE VERIFICATION: Submitted and accepted into the queue.
+Last observed status: Pending in queue. It was not yet confirmed as
+verified.
+
+VERIFICATION GUID: 1awnbfp9gtwmeadwwdbev35wvfywaewhwce98wc3dbbi6tmvcc
+
+NEXT ACTION: Load .env if needed, then run forge verify-check with the
+GUID. If it is still pending, wait and check again. Do not deploy again.
+
+END OF DOCUMENT

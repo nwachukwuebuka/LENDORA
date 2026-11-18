@@ -531,4 +531,31 @@ contract LendingTest is LendingSetUp {
         vm.expectRevert(Lending.Lending__PenaltyRateTooHigh.selector);
         lend.setPenaltyRate(rate);
     }
+
+    function testLendStatusPending() public{
+        uint256 amount = 1000e6;
+        aliceLendUsdc(amount);
+        bytes32 id = lend.idHolder(address(usdcToken));
+
+        string memory status = lend.getLendStatus(id, address(usdcToken));
+
+        assertEq(
+            status, "Pending"
+        );
+    }
+
+    function testLendStatusInPosition() public{
+        helperWeth20deposit();
+
+
+        bytes32 id = lend.idHolder(address(wethToken));
+
+        string memory status = lend.getLendStatus(id, address(wethToken));
+
+        assertEq(
+            status, "In Position"
+        );
+    }
+
+
 }
